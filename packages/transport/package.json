@@ -15,8 +15,8 @@
         }
     },
     "scripts": {
-        "build": "tsgo --declaration",
-        "check": "tsgo --noEmit"
+        "build": "tsc --declaration",
+        "check": "tsc --noEmit"
     },
     "dependencies": {
         "buffer": "^6.0.3",
@@ -24,6 +24,6 @@
     },
     "devDependencies": {
         "@types/node": "^25.9.9",
-        "typescript": "^5.9.3"
+        "typescript": "^7.0.2"
     }
 }
