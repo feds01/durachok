@@ -1,11 +1,14 @@
 import { useShallow } from "zustand/react/shallow";
 
-import Alert from "@/components/Alert";
 import CountdownOverlay from "@/components/CountdownOverlay";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import Loader from "@/components/Loader";
+import LobbyChat from "@/components/LobbyChat";
+import LobbyNotices from "@/components/LobbyNotices";
 import { useAuthDispatch, useAuthState } from "@/contexts/auth";
 import { useLobbyConnection, useLobbyStore } from "@/contexts/lobby";
+import GameResults from "@/fragments/GameResults";
+import GameTable from "@/fragments/GameTable";
 import LobbyClosed from "@/fragments/LobbyClosed";
 import WaitingRoom from "@/fragments/WaitingRoom";
 import { trpcNativeClient } from "@/utils/trpc";
@@ -46,13 +49,17 @@ function LobbyPage() {
     const { pin } = Route.useLoaderData();
     useLobbyConnection(pin);
 
-    const { connection, lobby, countingDown, error, leave } = useLobbyStore(
+    const { connection, lobby, game, results, countingDown, error, leave, dismissResults, sendMessage } = useLobbyStore(
         useShallow((state) => ({
             connection: state.connection,
             lobby: state.lobby,
+            game: state.game,
+            results: state.results,
             countingDown: state.countingDown,
             error: state.error,
             leave: state.leave,
+            dismissResults: state.dismissResults,
+            sendMessage: state.sendMessage,
         })),
     );
     const { state: auth } = useAuthState();
@@ -82,16 +89,7 @@ function LobbyPage() {
 
     return (
         <>
-            {connection.kind === "reconnecting" && (
-                <p className="fixed left-1/2 top-4 z-40 m-0 -translate-x-1/2 rounded-full bg-secondary px-4 py-1 font-body">
-                    Reconnecting…
-                </p>
-            )}
-            {error && (
-                <div className="fixed left-1/2 top-4 z-40 w-full max-w-md -translate-x-1/2 px-4">
-                    <Alert key={error.at} kind="error" message={error.message} />
-                </div>
-            )}
+            <LobbyNotices reconnecting={connection.kind === "reconnecting"} error={error} />
             {lobby.status === "waiting" ? (
                 <WaitingRoom
                     lobby={lobby}
@@ -100,12 +98,14 @@ function LobbyPage() {
                     isMe={(player) => (user?.kind === "registered" ? player.id === user.id : player.id === user?.name)}
                     onLeave={onLeave}
                 />
+            ) : game ? (
+                <GameTable lobby={lobby} game={game} />
             ) : (
-                <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
-                    <h1 className="m-0 text-4xl">The game is on</h1>
-                    <p className="m-0 font-body text-muted-foreground">The card table arrives in the next update.</p>
-                </div>
+                // The game starts once the countdown ends, and its first update deals the cards.
+                <Loader label="Dealing the cards" />
             )}
+            {!lobby.disableChat && <LobbyChat messages={lobby.chat} me={user?.name ?? null} onSend={sendMessage} />}
+            {results && <GameResults results={results} me={user?.name ?? null} onClose={dismissResults} />}
             {countingDown && <CountdownOverlay />}
         </>
     );
