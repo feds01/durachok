@@ -15,17 +15,16 @@
         }
     },
     "scripts": {
-        "prepare": "npm run build",
         "build": "tsgo --declaration",
         "check": "tsgo --noEmit",
-        "test": "vitest run"
+        "test": "bun test src"
     },
     "dependencies": {
-        "@durachok/transport": "file:./../transport"
+        "@durachok/transport": "workspace:*"
     },
     "devDependencies": {
+        "@types/bun": "^1.4.4",
         "@types/node": "^25.2.2",
-        "typescript": "^5.9.3",
-        "vitest": "^4.0.18"
+        "typescript": "^5.9.3"
     }
 }

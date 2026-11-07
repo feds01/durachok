@@ -5,18 +5,18 @@
     "author": "Alexander. E. Fedotov",
     "type": "module",
     "scripts": {
-        "dev": "tsx watch src/index",
+        "dev": "bun --watch src/index.ts",
         "check": "tsgo --noEmit",
-        "build": "esbuild src/index.ts --bundle --packages=external --platform=node --format=esm --outdir=dist --sourcemap",
-        "build:client": "tsx src/interface/socket/generate-client.ts"
+        "build": "bun build src/index.ts --target=bun --packages=external --format=esm --outdir=dist --sourcemap=linked",
+        "build:client": "bun src/interface/socket/generate-client.ts"
     },
     "dependencies": {
         "@3xpo/locked": "^0.1.15",
         "@aws-sdk/client-cloudfront": "^3.984.0",
         "@aws-sdk/client-s3": "^3.984.0",
         "@aws-sdk/s3-request-presigner": "^3.984.0",
-        "@durachok/engine": "file:../../packages/engine",
-        "@durachok/transport": "file:../../packages/transport",
+        "@durachok/engine": "workspace:*",
+        "@durachok/transport": "workspace:*",
         "@metamorph/trpc-panel": "^1.0.5",
         "@trpc/server": "11.9.0",
         "argon2": "^0.44.0",
@@ -45,8 +45,6 @@
         "@types/jsonwebtoken": "^9.0.10",
         "@types/node": "^25.2.2",
         "@types/node-fetch": "^2.6.13",
-        "esbuild": "^0.27.3",
-        "tsx": "^4.21.0",
         "typescript": "^5.9.3",
         "wait-port": "^1.1.0"
     }
