@@ -5,12 +5,18 @@ import mongoose, { HydratedDocument, Schema } from "mongoose";
 export interface IGame {
     history: HistoryState;
     state: GameState;
+    /**
+     * How many times the lobby's games have changed, @see atVersion. A lobby's games share
+     * one document, so a new game counts on from the last.
+     */
+    version: number;
 }
 
 export type GameDocument = HydratedDocument<IGame>;
 
 const GameSchema = new Schema<IGame>({
     history: { type: Object, required: false, default: {} },
+    version: { type: Number, required: true, default: 0 },
     state: {
         type: {
             players: {

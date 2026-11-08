@@ -37,6 +37,20 @@ export class PlayerNotInLobbyError extends TRPCError {
     }
 }
 
+/** Error to be thrown when a player joins a lobby that already has a player with their name or account. */
+export class PlayerAlreadyInLobbyError extends TRPCError {
+    public constructor() {
+        super({ code: "BAD_REQUEST", message: "User already in lobby" });
+    }
+}
+
+/** Error to be thrown when other changes to a lobby or game kept getting to it before a change could. */
+export class ConflictError extends TRPCError {
+    public constructor() {
+        super({ code: "CONFLICT", message: "Too much is happening in the lobby at once, try again." });
+    }
+}
+
 /** Error to be thrown when a player tries to join a lobby that has no free place. */
 export class LobbyFullError extends TRPCError {
     public constructor() {

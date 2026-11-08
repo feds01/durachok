@@ -1,4 +1,3 @@
-import { Locked } from "@3xpo/locked";
 import mongoose from "mongoose";
 
 import { MONGO_URI } from "../config";
@@ -26,28 +25,21 @@ export const connectDB = async () => {
     }
 };
 
-/**
- * A in-memory lock system to ensure that certain events can be synced
- * across multiple instances of requests. This is useful for ensuring that
- * certain game actions can be synchronised across the entire app.
- *
- * N.B. This lock should only be acquired when absolutely necessary, and when
- * there is a possibility of multiple requests being made at the same time.
+/*
+ * Lobbies and games change by optimistic concurrency: a change reads the document, decides
+ * what to do from it, and saves only if the document still has the version that it read,
+ * adding one to the version. If another change got there first, it reads the document
+ * again and decides again. So no change acts on a document that is out of date, whichever
+ * server or request makes it.
  */
-const LOCK = new Locked();
+
+/** How many times to try a change that other changes keep getting to first. */
+export const MAX_ATTEMPTS = 10;
 
 /**
- * Run a function with a lock on a given key.
- *
- * @param key The key to lock.
- * @param func The function to run.
+ * A filter for a document that is still at the version that was read. A document saved
+ * before documents had versions reads as version 0.
  */
-export const withLock = async <T>(key: string, func: () => Promise<T>): Promise<T> => {
-    const unlock = await LOCK.lock(key);
-
-    try {
-        return await func();
-    } finally {
-        unlock();
-    }
-};
+export function atVersion(version: number) {
+    return { version: version === 0 ? { $in: [0, null] } : version };
+}

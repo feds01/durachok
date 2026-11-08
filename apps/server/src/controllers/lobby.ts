@@ -4,20 +4,23 @@ import { GameStatus } from "@durachok/transport";
 import { Lobby, Message } from "@durachok/transport";
 import { Player } from "@durachok/transport";
 import { TRPCError } from "@trpc/server";
+import { UpdateQuery } from "mongoose";
 import { customAlphabet } from "nanoid";
 import { Logger } from "pino";
 
-import { withLock } from "../lib/database";
-import Lobbies, { PopulatedLobbyDocument, PopulatedLobbyFields } from "../models/lobby.model";
+import { MAX_ATTEMPTS, atVersion } from "../lib/database";
+import Lobbies, { ILobby, PopulatedLobbyDocument, PopulatedLobbyFields } from "../models/lobby.model";
 import { TokenPayload } from "../schemas/auth";
 import { DBLobby, DBLobbySchema, DBPlayer } from "../schemas/lobby";
-import { assert, expr, isDef } from "../utils";
+import { expr, isDef } from "../utils";
 import {
     CommonService,
+    ConflictError,
     InvalidLobbySettingsError,
     InvalidLobbyStateError,
     LobbyFullError,
     LobbyNotFoundError,
+    PlayerAlreadyInLobbyError,
     PlayerNotInLobbyError,
 } from "./common";
 import { ImageService } from "./image";
@@ -26,6 +29,14 @@ import { ImageService } from "./image";
 interface LobbyStateOptions {
     /** Whether to include the passphrase, which only the owner may see. */
     withPassphrase?: boolean;
+}
+
+/** A change to a lobby, @see LobbyService.change. */
+interface LobbyChange<T> {
+    /** The update to save, or none if the lobby stays as it is. */
+    update?: UpdateQuery<ILobby>;
+    /** What the change answers with, once it is saved. */
+    result: T;
 }
 
 export class LobbyService {
@@ -109,6 +120,7 @@ export class LobbyService {
             mythicMode: lobby.mythicMode,
 
             /** State */
+            version: lobby.version,
             status: lobby.status,
             chat: lobby.chat,
             // The players who confirmed their place: the owner, and everyone who connected.
@@ -203,6 +215,40 @@ export class LobbyService {
         return await this.enrich(game);
     }
 
+    /**
+     * Change a lobby, deciding the change from the lobby as it is now. It is only saved if
+     * nothing else changed the lobby since it was read, and otherwise decided again from
+     * the lobby as it is then, @see atVersion.
+     *
+     * @param decide - Works out the change from the lobby, and throws if it isn't possible.
+     *
+     * @returns What the change answered with.
+     */
+    private async change<T>(pin: string, decide: (lobby: DBLobby) => LobbyChange<T>): Promise<T> {
+        for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+            const lobby = await this.getRaw(pin);
+            if (!isDef(lobby)) {
+                throw new LobbyNotFoundError();
+            }
+
+            const { update, result } = decide(lobby);
+            if (!isDef(update)) {
+                return result;
+            }
+
+            const { matchedCount } = await Lobbies.updateOne(
+                { pin, ...atVersion(lobby.version) },
+                { ...update, $inc: { version: 1 } },
+            );
+            if (matchedCount > 0) {
+                return result;
+            }
+        }
+
+        this.logger.warn({ pin }, "gave up on a change to a lobby that kept changing");
+        throw new ConflictError();
+    }
+
     /** Get a lobby state. */
     public async get(pin: string, options: LobbyStateOptions = {}): Promise<Lobby> {
         const lobby = await this.getRaw(pin);
@@ -260,29 +306,41 @@ export class LobbyService {
         return lobbies.map(this.lobbyIntoInfo);
     }
 
-    /** Add a user to a waiting lobby, if it has a free place. */
+    /**
+     * Add a user to a waiting lobby, if it has a free place, and nobody in it has their
+     * name, or their account.
+     */
     public async addUserTo(pin: string, player: DBPlayer): Promise<void> {
-        // Check and add in one update, so that two players can't take the last place.
-        const { matchedCount } = await Lobbies.updateOne(
-            { pin, status: "waiting", $expr: { $lt: [{ $size: "$players" }, "$maxPlayers"] } },
-            { $push: { players: player } },
-        );
+        await this.change(pin, (lobby) => {
+            if (lobby.status !== "waiting" || lobby.players.length >= lobby.maxPlayers) {
+                throw new LobbyFullError();
+            }
 
-        if (matchedCount === 0) {
-            throw new LobbyFullError();
-        }
+            const taken = lobby.players.some(
+                (other) =>
+                    other.name === player.name || (isDef(player.registered) && other.registered === player.registered),
+            );
+            if (taken) {
+                throw new PlayerAlreadyInLobbyError();
+            }
+
+            return { update: { $push: { players: player } }, result: undefined };
+        });
     }
 
     /** Confirm that the user is playing in the lobby, from the given connection. */
     public async confirmUser(pin: string, name: string, socket: string): Promise<void> {
-        const { matchedCount } = await Lobbies.updateOne(
-            { pin, "players.name": name },
-            { $set: { "players.$.socket": socket, "players.$.confirmed": true } },
-        );
+        await this.change(pin, (lobby) => {
+            const index = lobby.players.findIndex((player) => player.name === name);
+            if (index < 0) {
+                throw new PlayerNotInLobbyError();
+            }
 
-        if (matchedCount === 0) {
-            throw new PlayerNotInLobbyError();
-        }
+            return {
+                update: { $set: { [`players.${index}.socket`]: socket, [`players.${index}.confirmed`]: true } },
+                result: undefined,
+            };
+        });
     }
 
     /**
@@ -291,53 +349,57 @@ export class LobbyService {
      * @returns The removed player, e.g. to notify their connection.
      */
     public async removePlayer(pin: string, name: string): Promise<DBPlayer> {
-        const lobby = await this.getRaw(pin);
-        if (!isDef(lobby)) {
-            throw new LobbyNotFoundError();
-        }
+        return this.change(pin, (lobby) => {
+            if (lobby.status !== "waiting") {
+                throw new InvalidLobbyStateError("Players can only leave a lobby before the game starts");
+            }
 
-        if (lobby.status !== "waiting") {
-            throw new InvalidLobbyStateError("Players can only leave a lobby before the game starts");
-        }
+            const player = lobby.players.find((p) => p.name === name);
+            if (!isDef(player)) {
+                throw new PlayerNotInLobbyError();
+            }
 
-        const player = lobby.players.find((p) => p.name === name);
-        if (!isDef(player)) {
-            throw new PlayerNotInLobbyError();
-        }
+            if (player.registered === lobby.owner.id) {
+                throw new InvalidLobbyStateError("The owner can't leave their lobby");
+            }
 
-        if (player.registered === lobby.owner.id) {
-            throw new InvalidLobbyStateError("The owner can't leave their lobby");
-        }
-
-        await Lobbies.updateOne({ pin }, { $pull: { players: { name } } });
-        return player;
+            return { update: { $pull: { players: { name } } }, result: player };
+        });
     }
 
     /**
      * Handle a connection closing. A player in a waiting lobby gives up their place,
      * except the owner, but a player in a game keeps it, so that they can rejoin.
      *
-     * @returns The pin of the lobby that the connection was in, if any.
+     * @returns The pin of the lobby that the connection was in, if it changed the lobby.
      */
     public async disconnect(socket: string): Promise<string | undefined> {
-        const lobby = await Lobbies.findOne({ "players.socket": socket });
-        if (!isDef(lobby)) {
+        const found = await Lobbies.findOne({ "players.socket": socket }).select("pin");
+        if (!isDef(found)) {
             return undefined;
         }
 
-        const player = lobby.players.find((p) => p.socket === socket);
-        const isOwner = player?.registered === lobby.owner.toString();
+        try {
+            return await this.change(found.pin, (lobby) => {
+                // The player may have left, or connected again from elsewhere, since.
+                const index = lobby.players.findIndex((p) => p.socket === socket);
+                if (index < 0) {
+                    return { result: undefined };
+                }
 
-        if (lobby.status === "waiting" && !isOwner) {
-            await Lobbies.updateOne({ pin: lobby.pin }, { $pull: { players: { socket } } });
-        } else {
-            await Lobbies.updateOne(
-                { pin: lobby.pin, "players.socket": socket },
-                { $set: { "players.$.socket": null } },
-            );
+                const isOwner = lobby.players[index]!.registered === lobby.owner.id;
+                if (lobby.status === "waiting" && !isOwner) {
+                    return { update: { $pull: { players: { socket } } }, result: lobby.pin };
+                }
+                return { update: { $set: { [`players.${index}.socket`]: null } }, result: lobby.pin };
+            });
+        } catch (e: unknown) {
+            // The lobby was deleted since.
+            if (e instanceof LobbyNotFoundError) {
+                return undefined;
+            }
+            throw e;
         }
-
-        return lobby.pin;
     }
 
     /**
@@ -347,12 +409,7 @@ export class LobbyService {
      * @returns The names of the players in the game.
      */
     public async startGame(pin: string): Promise<string[]> {
-        return withLock(`lobby:${pin}`, async () => {
-            const lobby = await this.getRaw(pin);
-            if (!isDef(lobby)) {
-                throw new LobbyNotFoundError();
-            }
-
+        return this.change(pin, (lobby) => {
             if (lobby.status !== "waiting") {
                 throw new InvalidLobbyStateError("The game has already started");
             }
@@ -362,14 +419,17 @@ export class LobbyService {
                 throw new InvalidLobbyStateError("A game needs at least two connected players");
             }
 
-            await Lobbies.updateOne({ pin }, { $set: { status: "playing", players } });
-            return players.map((p) => p.name);
+            return { update: { $set: { status: "playing", players } }, result: players.map((p) => p.name) };
         });
     }
 
     /** Mark a lobby as waiting again, after its game finished, so that its players can play another. */
     public async finishGame(pin: string): Promise<void> {
-        await Lobbies.updateOne({ pin }, { $set: { status: "waiting" } });
+        await this.change(pin, (lobby) =>
+            lobby.status === "playing"
+                ? { update: { $set: { status: "waiting" } }, result: undefined }
+                : { result: undefined },
+        );
     }
 
     /**
@@ -380,44 +440,29 @@ export class LobbyService {
      * @param message - The message to send.
      */
     public async sendMessage(pin: string, socket: string, message: string): Promise<Message> {
-        const lobby = await this.getRaw(pin);
-        assert(isDef(lobby), "modifying non-existant lobby.");
+        return this.change(pin, (lobby) => {
+            if (lobby.disableChat) {
+                throw new InvalidLobbyStateError("Chat is disabled in this lobby");
+            }
 
-        if (lobby.disableChat) {
-            throw new InvalidLobbyStateError("Chat is disabled in this lobby");
-        }
+            const player = lobby.players.find((p) => p.socket === socket);
+            if (!isDef(player)) {
+                throw new PlayerNotInLobbyError();
+            }
 
-        const players = lobby.players;
-        const idx = players.findIndex((player) => player.socket === socket);
+            const payload: Message = {
+                message,
+                time: Date.now(),
+                name: player.name,
+                owner: expr(() => {
+                    if (player.registered) {
+                        return player.registered;
+                    }
+                }),
+            };
 
-        if (idx < 0) {
-            throw new PlayerNotInLobbyError();
-        }
-
-        const player = players[idx]!;
-
-        const payload: Message = {
-            message,
-            time: Date.now(),
-            name: player.name,
-            owner: expr(() => {
-                if (player.registered) {
-                    return player.registered;
-                }
-            }),
-        };
-
-        // We need to update the lobby in the database.
-        await Lobbies.updateOne(
-            { pin },
-            {
-                $push: {
-                    chat: payload,
-                },
-            },
-        );
-
-        return payload;
+            return { update: { $push: { chat: payload } }, result: payload };
+        });
     }
 
     /**
@@ -492,13 +537,7 @@ export class LobbyService {
      * gives the lobby one, or keeps the one it has, and turning it off removes it.
      */
     public async updateSettings(pin: string, settings: GameSettings): Promise<void> {
-        // The same lock as starting the game, so that the settings can't change as it starts.
-        await withLock(`lobby:${pin}`, async () => {
-            const lobby = await this.getRaw(pin);
-            if (!isDef(lobby)) {
-                throw new LobbyNotFoundError();
-            }
-
+        await this.change(pin, (lobby) => {
             if (lobby.status !== "waiting") {
                 throw new InvalidLobbyStateError("The settings can only change before the game starts");
             }
@@ -508,24 +547,23 @@ export class LobbyService {
             }
 
             const { passphrase, ...rest } = settings;
-            await Lobbies.updateOne(
-                { pin },
-                passphrase
+            return {
+                update: passphrase
                     ? { $set: { ...rest, passphrase: lobby.passphrase ?? this.newGamePassphrase() } }
                     : { $set: rest, $unset: { passphrase: 1 } },
-            );
+                result: undefined,
+            };
         });
     }
 
     /** Give a lobby a new passphrase, if it has one and is waiting for its game. */
     public async rotatePassphrase(pin: string): Promise<void> {
-        const result = await Lobbies.updateOne(
-            { pin, status: "waiting", passphrase: { $exists: true } },
-            { $set: { passphrase: this.newGamePassphrase() } },
-        );
+        await this.change(pin, (lobby) => {
+            if (lobby.status !== "waiting" || !isDef(lobby.passphrase)) {
+                throw new InvalidLobbyStateError("The lobby has no passphrase, or its game has started");
+            }
 
-        if (result.matchedCount === 0) {
-            throw new InvalidLobbyStateError("The lobby has no passphrase, or its game has started");
-        }
+            return { update: { $set: { passphrase: this.newGamePassphrase() } }, result: undefined };
+        });
     }
 }

@@ -26,6 +26,9 @@ export interface ILobby {
     chat: Message[];
     owner: Types.ObjectId;
     game: Types.ObjectId | null;
+
+    /** How many times the lobby has changed, @see atVersion. */
+    version: number;
 }
 
 export type LobbyDocument = HydratedDocument<ILobby>;
@@ -59,6 +62,7 @@ const LobbySchema = new Schema<ILobby>({
     },
     createdAt: { type: Date, required: true, default: Date.now },
     status: { type: String, required: true, default: "waiting" },
+    version: { type: Number, required: true, default: 0 },
 
     maxPlayers: { type: Number, required: true },
     disableChat: { type: Boolean, required: true, default: false },
