@@ -22,7 +22,7 @@
         "@opentelemetry/exporter-trace-otlp-http": "0.301.2",
         "@opentelemetry/resources": "2.12.0",
         "@opentelemetry/sdk-trace-base": "2.12.0",
-        "@opentelemetry/semantic-conventions": "1.43.0",
+        "@opentelemetry/semantic-conventions": "1.45.0",
         "@trpc/server": "11.25.0",
         "argon2": "^0.45.1",
         "chalk": "^6.0.1",
