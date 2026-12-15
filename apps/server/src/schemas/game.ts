@@ -1,7 +1,8 @@
 import { GamePlayerSchema, GameSchema, GameStateSchema } from "@durachok/transport";
 import { UserNameSchema } from "@durachok/transport";
-import { ObjectId } from "mongodb";
 import { z } from "zod";
+
+import { DocumentIdSchema } from "../lib/database";
 
 /**
  * A reference to a game document, used for a query to select a game from a lobby.
@@ -9,13 +10,13 @@ import { z } from "zod";
 export const DBGameSelectionSchema = z
     .object({
         /** Associated game document id, only exists after user is created. */
-        _id: z.instanceof(ObjectId),
+        _id: DocumentIdSchema,
     })
     .transform(({ _id }) => ({ game: _id.toString() }));
 
 export const DBGameSchema = GameSchema.extend({
     /* The unique identifier for the game. */
-    _id: z.instanceof(ObjectId),
+    _id: DocumentIdSchema,
 
     /**
      * The state of the app, or specifically overrides that the DB
