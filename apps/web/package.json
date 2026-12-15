@@ -26,7 +26,7 @@
         "@tanstack/react-query": "^5.107.1",
         "@tanstack/react-router": "^1.170.46",
         "@tanstack/react-router-devtools": "^1.167.3",
-        "@trpc/client": "11.25.0",
+        "@trpc/client": "11.36.14",
         "@trpc/react-query": "11.25.0",
         "@types/react-google-recaptcha": "^2.1.9",
         "buffer": "^6.0.3",
