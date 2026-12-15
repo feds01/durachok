@@ -2,10 +2,9 @@ import { Game } from "@durachok/engine";
 import { Action, PlayerMove, SpectatorGameState, StateUpdateMessage } from "@durachok/transport";
 import { Lobby } from "@durachok/transport";
 import { TRPCError } from "@trpc/server";
-import { MongoError } from "mongodb";
 import { Logger } from "pino";
 
-import { transaction } from "../lib/database";
+import { isTransientTransactionError, transaction } from "../lib/database";
 import Games, { GameDocument } from "../models/game.model";
 import { DBGameSchema } from "../schemas/game";
 import { CommonService, PlayerNotInLobbyError } from "./common";
@@ -108,7 +107,7 @@ export class GameService {
             return saved.version;
         } catch (e: unknown) {
             // Another change got to the game first, so the transaction that the save is in runs again.
-            if (e instanceof MongoError && e.hasErrorLabel("TransientTransactionError")) {
+            if (isTransientTransactionError(e)) {
                 throw e;
             }
 
