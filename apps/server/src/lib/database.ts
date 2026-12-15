@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import mongoose, { Query, Schema, isValidObjectId } from "mongoose";
+import mongoose, { Query, Schema, isValidObjectId, mongo } from "mongoose";
+import { z } from "zod";
 
 import { MONGO_URI } from "../config";
 import { expr, isDef } from "../utils";
@@ -28,6 +29,14 @@ export async function openDatabase(): Promise<mongoose.Connection> {
 /** Close the connection that openDatabase made. */
 export async function closeDatabase(): Promise<void> {
     await mongoose.disconnect();
+}
+
+/** A document's `_id`, as the driver that Mongoose uses reads it. */
+export const DocumentIdSchema = z.instanceof(mongo.ObjectId);
+
+/** Whether an error means another change got to a document first, so the transaction that it is in runs again. */
+export function isTransientTransactionError(error: unknown): boolean {
+    return error instanceof mongo.MongoError && error.hasErrorLabel("TransientTransactionError");
 }
 
 /** Whether a string is a document's id. A query by an `_id` that isn't one throws. */

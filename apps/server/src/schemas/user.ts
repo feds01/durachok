@@ -1,12 +1,13 @@
 import { UserNameSchema } from "@durachok/transport";
-import { ObjectId } from "mongodb";
 import { z } from "zod";
+
+import { DocumentIdSchema } from "../lib/database";
 
 /** A raw DB user object */
 export const DBUserSchema = z
     .object({
         /** Associated user id, only exists after user is created. */
-        _id: z.instanceof(ObjectId),
+        _id: DocumentIdSchema,
         /** User name. */
         name: UserNameSchema,
         /** User email. */

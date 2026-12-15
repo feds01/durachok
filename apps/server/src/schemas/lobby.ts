@@ -1,7 +1,8 @@
 import { GameStatusSchema } from "@durachok/transport";
 import { GamePinSchema, LobbySettingsSchema, MessageSchema } from "@durachok/transport";
-import { ObjectId } from "mongodb";
 import { z } from "zod";
+
+import { DocumentIdSchema } from "../lib/database";
 
 import { isDef } from "../utils";
 import type { TokenPayload } from "./auth";
@@ -68,7 +69,7 @@ export function identityOf(player: Pick<DBPlayer, "name" | "registered" | "bot">
 export const DBLobbySchema = z
     .object({
         /** Associated user id, only exists after user is created. */
-        _id: z.instanceof(ObjectId),
+        _id: DocumentIdSchema,
         __v: z.number(),
 
         /** The unique identifier for the game. */
