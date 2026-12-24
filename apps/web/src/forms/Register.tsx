@@ -1,4 +1,4 @@
-import { ReCAPTCHA } from "react-google-recaptcha";
+import ReCAPTCHA from "react-google-recaptcha";
 import { useForm } from "react-hook-form";
 
 import ControlledPasswordField from "@/components/ControlledPasswordField";
