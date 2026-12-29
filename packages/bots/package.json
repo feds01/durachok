@@ -22,7 +22,7 @@
     "dependencies": {
         "@durachok/engine": "workspace:*",
         "@durachok/transport": "workspace:*",
-        "ai": "^7.1.15",
+        "ai": "^7.1.20",
         "socket.io-client": "4.8.4",
         "zod": "^4.6.7"
     },
