@@ -8,6 +8,9 @@ updates:
           trpc:
               patterns:
                   - "@trpc/*"
+          aws-sdk:
+              patterns:
+                  - "@aws-sdk/*"
     - package-ecosystem: "github-actions"
       directory: "/"
       schedule:
