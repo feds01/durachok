@@ -17,12 +17,12 @@ export async function hasTransactions(connection: mongoose.Connection): Promise<
  * script that prints to stdout. The server connects with connectDB, which logs and checks that
  * MongoDB has transactions.
  */
-export async function openDatabase(): Promise<mongoose.Connection> {
+export async function openDatabase(uri: string = MONGO_URI): Promise<mongoose.Connection> {
     mongoose.set("strictQuery", true);
     // The queries in a transaction take part in it without being handed its session.
     mongoose.set("transactionAsyncLocalStorage", true);
 
-    const { connection } = await mongoose.connect(MONGO_URI);
+    const { connection } = await mongoose.connect(uri);
     return connection;
 }
 
