@@ -6,21 +6,18 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import mongoose from "mongoose";
 
+import { createContext } from "../src/interface/context";
+import { closeDatabase, openDatabase } from "../src/lib/database";
+import logger from "../src/lib/logger";
 import { available, dropDatabase, testDatabaseUri } from "./database";
 
 const DB_URI = testDatabaseUri();
-
-// The config reads where the database is as it loads, so it's set before the server's modules are.
-process.env.MONGODB_URI = DB_URI;
-const { openDatabase, closeDatabase } = await import("../src/lib/database");
-const { createContext } = await import("../src/interface/context");
-const { default: logger } = await import("../src/lib/logger");
 
 const { lobbyService, userService, gameService } = createContext(logger);
 
 beforeAll(async () => {
     if (available) {
-        await openDatabase();
+        await openDatabase(DB_URI);
     }
 });
 
