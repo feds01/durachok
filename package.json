@@ -27,8 +27,8 @@
     },
     "devDependencies": {
         "@feds01/zenith": "^0.8.1",
-        "oxfmt": "^0.77.0",
-        "oxlint": "^1.96.0"
+        "oxfmt": "^0.85.0",
+        "oxlint": "^1.97.0"
     },
     "engines": {
         "node": ">=22"
