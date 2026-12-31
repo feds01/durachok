@@ -6,7 +6,7 @@
 Start a lobby, share the pin, and play with up to eight friends, on a computer or a phone.
 
 [![CI](https://github.com/feds01/durachok/actions/workflows/ci.yml/badge.svg)](https://github.com/feds01/durachok/actions/workflows/ci.yml)
-[![Bun](https://img.shields.io/badge/Bun-1.4-black?logo=bun)](https://bun.sh/)
+[![Bun](https://img.shields.io/badge/Bun-1.5-black?logo=bun)](https://bun.sh/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-green)](./LICENSE)
 
@@ -37,7 +37,7 @@ Start a lobby, share the pin, and play with up to eight friends, on a computer o
 
 ## Getting started
 
-You'll need [Bun](https://bun.sh/) 1.4 or later, [just](https://just.systems/) to run the project's commands, and
+You'll need [Bun](https://bun.sh/) 1.5 or later, [just](https://just.systems/) to run the project's commands, and
 [pre-commit](https://pre-commit.com/) for the git hooks. MongoDB comes from Apple's [container](https://github.com/apple/container) on a Mac, or [Docker](https://www.docker.com/), or use
 your own (see the [server's README](./apps/server/README.md)). To share a game on a public link, `just tunnel` needs
 [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/).

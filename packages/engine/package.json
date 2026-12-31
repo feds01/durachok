@@ -23,7 +23,7 @@
         "@durachok/transport": "workspace:*"
     },
     "devDependencies": {
-        "@types/bun": "^1.4.4",
+        "@types/bun": "^1.5.0",
         "@types/node": "^26.6.6",
         "typescript": "^7.1.2"
     }
