@@ -11,7 +11,7 @@
         "typescript": "^7.1.2",
       },
       "devDependencies": {
-        "@feds01/zenith": "^0.7.0",
+        "@feds01/zenith": "^0.8.1",
         "oxfmt": "^0.77.0",
         "oxlint": "^1.96.0",
       },
@@ -262,17 +262,17 @@
 
     "@epic-web/invariant": ["@epic-web/invariant@1.0.0", "", {}, "sha512-lrTPqgvfFQtR/eY/qkIzp98OGdNJu0m5ji3q/nJI8v3SXkRKEnWiOxMmbvcSoAIzv/cGiuvRy57k4suKQSAdwA=="],
 
-    "@feds01/zenith": ["@feds01/zenith@0.7.0", "", { "optionalDependencies": { "@feds01/zenith-darwin-arm64": "0.7.0", "@feds01/zenith-darwin-x64": "0.7.0", "@feds01/zenith-linux-arm64": "0.7.0", "@feds01/zenith-linux-x64": "0.7.0", "@feds01/zenith-win32-x64": "0.7.0" }, "bin": { "zenith": "bin/zenith.js" } }, "sha512-+n0omi97nYCpfLytrfuORX+LQWl4app0ncEhJZ1AgqOxBx5V1xXoXrVpn6sxD4E1f4adm+rDZCWM2Mo4oz2ITg=="],
+    "@feds01/zenith": ["@feds01/zenith@0.8.1", "", { "optionalDependencies": { "@feds01/zenith-darwin-arm64": "0.8.1", "@feds01/zenith-darwin-x64": "0.8.1", "@feds01/zenith-linux-arm64": "0.8.1", "@feds01/zenith-linux-x64": "0.8.1", "@feds01/zenith-win32-x64": "0.8.1" }, "bin": { "zenith": "bin/zenith.js" } }, "sha512-ISO5yIDkWAdrnf5on30zlgrEi9HQ1CzsQVSWgN/iBsDSYDULNP/DPFYDbUWCD6kRuc4Ws+2GXGrjBd1Ak92G9w=="],
 
-    "@feds01/zenith-darwin-arm64": ["@feds01/zenith-darwin-arm64@0.7.0", "", { "os": "darwin", "cpu": "arm64" }, "sha512-QnnDCbQ5yaLasWFm8ez0Yc3Kjm7ry9BTG9H5KmpUXe+9edCIX9fbGIk5L12XWl0K5r+L8NQ4irX8xtpbE6h/Cw=="],
+    "@feds01/zenith-darwin-arm64": ["@feds01/zenith-darwin-arm64@0.8.1", "", { "os": "darwin", "cpu": "arm64" }, "sha512-XhMlI2IcgjC4wRr0fjAU+J7j4BAsd4ivKxP1af0iZK6cxHb36Km1jFAkXpyL1PhQVIWnWk2Ele8CTEKZEPfWlA=="],
 
-    "@feds01/zenith-darwin-x64": ["@feds01/zenith-darwin-x64@0.7.0", "", { "os": "darwin", "cpu": "x64" }, "sha512-h2we4vlHTOevH5jh9Fiz33Lp7u/CHYUq5bdcxaHlHQkrHTJiwPao9u/UXoluk/7P9fTU1Byb5kT9mRfIYIt8ZQ=="],
+    "@feds01/zenith-darwin-x64": ["@feds01/zenith-darwin-x64@0.8.1", "", { "os": "darwin", "cpu": "x64" }, "sha512-pfpsD/i0va6aJ1+W6VC4UdbvYb7zXH89gVT7xVgBbtvVH5svXJ47S+8FYZcniJFu3YpSm14P540whDAdA+HnXg=="],
 
-    "@feds01/zenith-linux-arm64": ["@feds01/zenith-linux-arm64@0.7.0", "", { "os": "linux", "cpu": "arm64" }, "sha512-i00UKivm7WwGum3l7EV2Ft24/1CiZPvgiP6KZmbr1qMQ5Fba66/CysnretUDPuUdmj53Kl5EEngFA23fQn57aw=="],
+    "@feds01/zenith-linux-arm64": ["@feds01/zenith-linux-arm64@0.8.1", "", { "os": "linux", "cpu": "arm64" }, "sha512-slofE5ww12oT/dIgmfrCBgOWFGEwfMZ6G8XcCTG2ZHYCMGkbBRcb1ndkSbL8Lj4gqwchFeShAYXJeA6vkxJWgw=="],
 
-    "@feds01/zenith-linux-x64": ["@feds01/zenith-linux-x64@0.7.0", "", { "os": "linux", "cpu": "x64" }, "sha512-hnoxmZpcQl0k+a3xb4RLt/7rYaol2mC/rnafYgRa+1X95n25W7CgBcB0kuTyoD9A2MVKYlcTl+WpgxBzVKnysQ=="],
+    "@feds01/zenith-linux-x64": ["@feds01/zenith-linux-x64@0.8.1", "", { "os": "linux", "cpu": "x64" }, "sha512-IEjdXokzFS3SuPZYQry2owK6+FPizdGAJLXWvuvEYnGd/MfnaGgSQs4rjnGWvyACcn1NRfjKAUaxc0CsaptA9g=="],
 
-    "@feds01/zenith-win32-x64": ["@feds01/zenith-win32-x64@0.7.0", "", { "os": "win32", "cpu": "x64" }, "sha512-H4kdbiDN2qtsA1UYrWh26xktWBG8+AHSeUNccXtBhstlVq83ShcL8uV/i98/RS5FjB92BpriemTFZYeeB7fatA=="],
+    "@feds01/zenith-win32-x64": ["@feds01/zenith-win32-x64@0.8.1", "", { "os": "win32", "cpu": "x64" }, "sha512-AIIewHBQUeO9giwcQ6bLmwLvlhsUvM7QqnUloVuUHNet+RQYNdddxylypdy6qGBGgvAnch4PZWbz7atvKnq/CA=="],
 
     "@floating-ui/core": ["@floating-ui/core@1.8.0", "", { "dependencies": { "@floating-ui/utils": "^0.2.12" } }, "sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ=="],
 
