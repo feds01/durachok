@@ -134,12 +134,12 @@ export async function startTracing(env: NodeJS.ProcessEnv = process.env): Promis
         { AsyncLocalStorageContextManager },
         { OTLPTraceExporter },
         resources,
-        { BasicTracerProvider, BatchSpanProcessor },
+        { BatchSpanProcessor, TracerProvider },
     ] = await Promise.all([
         import("@opentelemetry/context-async-hooks"),
         import("@opentelemetry/exporter-trace-otlp-http"),
         import("@opentelemetry/resources"),
-        import("@opentelemetry/sdk-trace-base"),
+        import("@opentelemetry/sdk-trace"),
     ]);
     // A failed export is worth a warning, once the traces have somewhere to go.
     diag.setLogger(
@@ -157,11 +157,15 @@ export async function startTracing(env: NodeJS.ProcessEnv = process.env): Promis
     const resource = resources
         .defaultResource()
         .merge(resources.resourceFromAttributes({ [ATTR_SERVICE_NAME]: SERVICE_NAME }))
-        .merge(resources.detectResources({ detectors: [resources.envDetector] }));
+        .merge(
+            resources.detectResources({
+                detectors: [resources.resourceAttributesEnvDetector, resources.serviceNameEnvDetector],
+            }),
+        );
 
-    const provider = new BasicTracerProvider({
+    const provider = new TracerProvider({
         resource,
-        spanProcessors: [new BatchSpanProcessor(new OTLPTraceExporter())],
+        spanProcessors: [new BatchSpanProcessor({ exporter: new OTLPTraceExporter() })],
     });
     context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
     trace.setGlobalTracerProvider(provider);

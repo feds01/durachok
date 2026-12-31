@@ -4,12 +4,7 @@
  */
 import { SpanStatusCode, context, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
-import {
-    BasicTracerProvider,
-    InMemorySpanExporter,
-    type ReadableSpan,
-    SimpleSpanProcessor,
-} from "@opentelemetry/sdk-trace-base";
+import { InMemorySpanExporter, type ReadableSpan, SimpleSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
 import { TRPCError } from "@trpc/server";
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 
@@ -23,7 +18,7 @@ const exporter = new InMemorySpanExporter();
 
 beforeAll(() => {
     context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
-    trace.setGlobalTracerProvider(new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] }));
+    trace.setGlobalTracerProvider(new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] }));
 });
 
 afterEach(() => exporter.reset());
